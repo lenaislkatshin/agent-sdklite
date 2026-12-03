@@ -1,0 +1,43 @@
+[project]
+name = "agent-sdklite"
+version = "0.1.0"
+description = "基于 agent-looplite 的轻量 Python Agent SDK"
+readme = "README.md"
+authors = [
+    { name = "Shinei", email = "lenaislkatshin@gmail.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "agent-looplite>=0.1.2",
+]
+
+[build-system]
+requires = ["uv_build>=0.9.20,<0.10.0"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+agent-looplite = { path = "../agent-looplite", editable = true }
+
+[dependency-groups]
+dev = [
+    "pydantic>=2.14.3",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.4.1.post1",
+    "ruff>=0.17.4",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+# 中文注释和文档字符串按规范使用全角标点，不当作易混淆字符。
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["agent_looplite.RunLimits", "agent_looplite.loop.RunLimits"]
