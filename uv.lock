@@ -5,26 +5,10 @@ requires-python = ">=3.11"
 [[package]]
 name = "agent-looplite"
 version = "0.1.2"
-source = { editable = "../agent-looplite" }
+source = { git = "https://github.com/lenaislkatshin/agent-looplite.git?rev=fd40cd77f972f332cea13514d4067ac0b096168c#fd40cd77f972f332cea13514d4067ac0b096168c" }
 dependencies = [
     { name = "httpx" },
     { name = "jsonschema" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "httpx", specifier = ">=0.27" },
-    { name = "jsonschema", specifier = ">=4.18" },
-    { name = "pydantic", marker = "extra == 'pydantic'", specifier = ">=2.7" },
-]
-provides-extras = ["pydantic"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "pydantic", specifier = ">=2.14.3" },
-    { name = "pytest", specifier = ">=9.2.0" },
-    { name = "pytest-asyncio", specifier = ">=1.4.1.post1" },
-    { name = "ruff", specifier = ">=0.17.4" },
 ]
 
 [[package]]
@@ -44,7 +28,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "agent-looplite", editable = "../agent-looplite" }]
+requires-dist = [{ name = "agent-looplite", git = "https://github.com/lenaislkatshin/agent-looplite.git?rev=fd40cd77f972f332cea13514d4067ac0b096168c" }]
 
 [package.metadata.requires-dev]
 dev = [

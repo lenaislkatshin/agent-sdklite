@@ -15,13 +15,25 @@
 | `session` | 异步 `SessionStore` 协议、内存与 JSONL 树状会话、分支切换、`fork()`、压缩快照落盘与上下文重建 |
 | `runtime` | 进程内子 agent 工具包装（`subagent_tool`）与 `AgentSDK` 薄装配器 |
 
+## 安装
+
+需要 Python 3.11 或更高版本、Git 和 [uv](https://docs.astral.sh/uv/getting-started/installation/)。克隆仓库后，在仓库根目录运行：
+
+```bash
+uv sync --locked
+```
+
+`uv` 会从 GitHub 安装 `agent-looplite` 的 `v0.1.2` 对应提交。
+
 ## 快速上手
 
-> 下方示例使用了 `agent_looplite.tool` 装饰器，需同时安装可选依赖 `agent-looplite[pydantic]`；不装 `pydantic` 时可直接构造 `agent_looplite.AgentTool`。
+将下面的代码保存为 `demo.py`，设置 `DEEPSEEK_API_KEY` 环境变量后运行 `uv run --locked demo.py`。示例调用 [DeepSeek API](https://api-docs.deepseek.com/)，并用 `@tool` 注册平方计算工具。默认安装的开发依赖包含该装饰器所需的 `pydantic`。
 
 ```python
+import asyncio
 import os
-from agent_looplite import ChatCompletionsClient, tool
+
+from agent_looplite import AssistantMessage, ChatCompletionsClient, tool
 from agent_sdklite import (
     AgentSDK,
     HookRegistry,
@@ -32,49 +44,57 @@ from agent_sdklite import (
 
 
 @tool
-async def search_docs(query: str) -> str:
-    """检索文档。"""
-    return f"关于 {query} 的检索结果"
+async def square(number: int) -> str:
+    """计算整数的平方。"""
+    return str(number * number)
 
 
-async def tag_request(body: dict) -> dict:
-    return {**body, "user": "demo"}
+async def limit_output(body: dict) -> dict:
+    return {**body, "max_tokens": 256}
 
 
-model = ChatCompletionsClient(
-    base_url="https://api.deepseek.com",
-    api_key=os.environ["DEEPSEEK_API_KEY"],
-    model="deepseek-chat",
-    on_payload=compose_on_payload(tag_request),
-)
+async def main() -> None:
+    async with ChatCompletionsClient(
+        base_url="https://api.deepseek.com",
+        api_key=os.environ["DEEPSEEK_API_KEY"],
+        model="deepseek-flash",
+        settings={"thinking": {"type": "disabled"}},
+        on_payload=compose_on_payload(limit_output),
+    ) as model:
+        sdk = AgentSDK(
+            model=model,
+            system_prompt="使用工具完成计算，然后简洁地回答。",
+            skills=load_skills(["./skills"]).skills,
+            hooks=HookRegistry().on_after_tool_call(
+                tool_output_truncation_hook(max_lines=200, max_bytes=20_000)
+            ),
+            tools=[square],
+        )
 
-skills = load_skills(["./skills"]).skills
-hooks = HookRegistry().on_after_tool_call(
-    tool_output_truncation_hook(max_lines=200, max_bytes=20_000)
-)
+        agent = sdk.create_agent()
+        result = await agent.prompt(sdk.expand_input("17 的平方是多少？"))
+        reply = result.messages[-1]
+        assert isinstance(reply, AssistantMessage)
+        if reply.error_message:
+            raise RuntimeError(reply.error_message)
+        print(reply.text)
 
-sdk = AgentSDK(
-    model=model,
-    system_prompt="只依据检索到的资料回答。",
-    skills=skills,
-    hooks=hooks,
-    tools=[search_docs],
-)
 
-agent = sdk.create_agent(dynamic_sections=["当前日期：2026-12-03"])
-result = await agent.prompt(sdk.expand_input("查询最新规范"))
-print(agent.state.messages[-1].text)
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
+
+`./skills` 是可选目录，可以放入自己的 `SKILL.md`。应用也可以直接构造 `agent_looplite.AgentTool`，无需安装 `pydantic`。
 
 服务端无状态调用场景，用 `sdk.build_context()` 与 `sdk.build_config()` 直接传给 `agent_looplite.agent_loop()`；需要树状会话持久化与回合间 LLM 摘要压缩时，配合 `SessionManager.open()`、`mgr.estimate_context_tokens()` 和 `mgr.compact(model=...)` 使用。
 
 ## 文档与开发
 
-- 接口与 Pi 差异对照：`docs/design.md`
-- 定位与边界：`CLAUDE.md`
+- [接口与 Pi 差异对照](docs/design.md)
+- [定位与边界](AGENTS.md)
+- [MIT 许可证](LICENSE)
 
 ```bash
-uv sync
 uv run ruff format . && uv run ruff check .
 uv run pytest -q
 ```

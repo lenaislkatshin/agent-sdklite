@@ -1,6 +1,6 @@
 # 接口设计
 
-定位与范围边界见 `CLAUDE.md`，本文说明 6 个模块的公开接口、组合行为以及与 Pi TS 原版 `packages/coding-agent` 的差异。
+定位与范围边界见 `AGENTS.md`，本文说明 6 个模块的公开接口、组合行为以及与 Pi TS 原版 `packages/coding-agent` 的差异。
 
 ## 模块划分
 

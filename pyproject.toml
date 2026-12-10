@@ -3,20 +3,19 @@ name = "agent-sdklite"
 version = "0.1.0"
 description = "基于 agent-looplite 的轻量 Python Agent SDK"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     { name = "Shinei", email = "lenaislkatshin@gmail.com" }
 ]
 requires-python = ">=3.11"
 dependencies = [
-    "agent-looplite>=0.1.2",
+    "agent-looplite @ git+https://github.com/lenaislkatshin/agent-looplite.git@fd40cd77f972f332cea13514d4067ac0b096168c",
 ]
 
 [build-system]
 requires = ["uv_build>=0.9.20,<0.10.0"]
 build-backend = "uv_build"
-
-[tool.uv.sources]
-agent-looplite = { path = "../agent-looplite", editable = true }
 
 [dependency-groups]
 dev = [
