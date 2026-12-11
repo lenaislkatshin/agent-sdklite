@@ -1,6 +1,6 @@
 # agent-sdklite
 
-基于 `agent-looplite` 的轻量 Python Agent SDK，对齐 Pi `packages/coding-agent` 的核心 SDK 能力。
+基于 [agent-looplite](https://github.com/lenaislkatshin/agent-looplite) 的轻量 Python Agent SDK，对齐 Pi `packages/coding-agent` 的核心 SDK 能力。
 
 只依赖 `agent-looplite` 与 Python 标准库。6 个模块均可独立导入，也可通过 `AgentSDK` 装配为标准的 `agent_looplite.Agent` 或 `AgentLoopConfig`，不接管业务应用的路由与数据库。
 
@@ -17,9 +17,17 @@
 
 ## 安装
 
-需要 Python 3.11 或更高版本、Git 和 [uv](https://docs.astral.sh/uv/getting-started/installation/)。克隆仓库后，在仓库根目录运行：
+需要 Python 3.11 或更高版本、Git 和 [uv](https://docs.astral.sh/uv/getting-started/installation/)。在自己的项目里添加依赖：
 
 ```bash
+uv add git+https://github.com/lenaislkatshin/agent-sdklite.git@v0.1.0
+```
+
+试跑下方示例或开发本仓库时，克隆源码并按锁文件安装：
+
+```bash
+git clone https://github.com/lenaislkatshin/agent-sdklite.git
+cd agent-sdklite
 uv sync --locked
 ```
 

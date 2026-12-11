@@ -10,3 +10,6 @@ wheels/
 .venv
 .pytest_cache
 .ruff_cache
+
+# 本地环境变量
+.env

@@ -38,7 +38,10 @@
 
 对齐 Pi `skills.ts` 与 Agent Skills 规范，**必须由调用方显式传入目录或 Markdown 文件路径**，不隐式扫描宿主机全局目录。
 
-- `load_skills(paths) -> LoadSkillsResult`：递归扫描 `SKILL.md`（跟随目录软链接并用真实路径防循环，跳过隐藏目录与 `.git`/`.venv`/`node_modules`/`__pycache__`），目录内按文件名排序，多路径按传入顺序加载以保证输出确定。校验 `name`（≤ 64 字符、仅小写字母/数字/连字符、不以连字符起止、无连续连字符；对 `SKILL.md` 额外校验与父目录名一致）与 `description`（必填、≤ 1024 字符）。缺少 `description` 的条目跳过并记录 `warning` 诊断；软链接指向同一真实文件时静默去重；不同文件重名时先加载者胜出并记录 `collision` 诊断。
+- `load_skills(paths) -> LoadSkillsResult` 按传入顺序加载目录和显式指定的 Markdown 文件。
+  - 递归扫描时按子目录名排序，跟随目录软链接并用真实路径防循环，跳过隐藏目录及 `node_modules`、`__pycache__`。找到 `SKILL.md` 后停止扫描其子目录。
+  - 缺少 `name` 时，`SKILL.md` 使用父目录名，其他 Markdown 文件使用去掉后缀的文件名。`name` 最长 64 字符，只允许小写字母、数字和连字符，连字符不能出现在首尾或连续出现。`SKILL.md` 的 `name` 还须与父目录名一致。违反这些规则时保留条目并记录 `warning`。
+  - `description` 超过 1024 字符时保留并告警，缺少时跳过并告警。软链接指向同一已加载文件时静默去重。不同文件重名时先加载者胜出，并记录 `collision`。
 - `resolve_skill(skills, name)`：按名称精确查找。
 - `format_skills_for_prompt(skills, *, tool_name="load_skill", include_location=False)`：跳过 `disable_model_invocation=True` 的条目，输出带 XML 转义的 `<available_skills>` 列表。
 - `build_load_skill_tool(skills, *, name="load_skill", allow_resources=True, max_bytes=256*1024)`：生成 `AgentTool`，自动过滤 `disable_model_invocation=True` 的条目，支持按名读取正文和 skill 目录内的相对路径资源；严格校验 `resolve().is_relative_to(base_dir.resolve())` 防路径穿越和软链接逃逸，并对正文和附带资源统一执行 `max_bytes` 字节上限。
@@ -48,7 +51,7 @@
 
 参数解析与替换对齐 Pi `prompt-templates.ts`：
 
-- `load_prompt_templates(paths) -> LoadPromptsResult`：扫描显式目录或 `.md` 文件，软链接静默去重，非 `.md` 文件记诊断；模板名取文件名去 `.md` 后缀；缺少 `description` 时取正文首行前 60 字符。
+- `load_prompt_templates(paths) -> LoadPromptsResult`：加载显式指定的 `.md` 文件，或扫描显式指定目录下一层的非隐藏 `.md` 文件。软链接静默去重，显式指定的非 `.md` 文件记诊断。模板名取文件名去 `.md` 后缀。缺少 `description` 时取正文首个非空行的前 60 字符，超出时追加 `...`。
 - `parse_command_args(args_string)`：类 shell 切分，支持单双引号与空引号。
 - `substitute_args(content, args)`：单趟替换 `$1`、`$2`、`$@`、`$ARGUMENTS`、`${N:-default}`、`${@:-default}`、`${ARGUMENTS:-default}`、`${@:N}`、`${@:N:L}`；参数值内容不被二次替换。
 - `expand_prompt_template(text, templates)`：展开 `/<name> [args]`（去除首尾空白后匹配，命令名不含 `:` 以免与 `/skill:<name>` 冲突），未知命令原样返回。
